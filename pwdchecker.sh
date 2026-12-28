@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# check-password.sh
+# pwdchecker.sh
 # Checks a password against rockyou.txt and writes a text report.
 # The password itself is never written to disk.
 
