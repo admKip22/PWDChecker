@@ -7,23 +7,78 @@
 set -euo pipefail
 umask 077
 
+
+VERSION="1.0.0"
+SCRIPT_NAME="${0##*/}"
 WORDLIST="/usr/share/wordlists/rockyou.txt"
 
-# --- 1. Verify this is Kali Linux -----------------------------------------
+show_help() {
+    cat <<EOF
+Usage: $SCRIPT_NAME [OPTION]
+
+Check a password against rockyou.txt and save a text report in the
+current directory. You are prompted for the password (input is hidden).
+
+Options:
+  -h, --help       Show this help message and exit
+  -v, --version    Show version information and exit
+
+Requirements: Kali Linux and $WORDLIST
+EOF
+}
+
+while (( $# > 0 )); do
+    case "$1" in
+        -h|--help)
+            show_help
+            exit 0
+            ;;
+        -v|--version)
+            printf '%s %s\n' "$SCRIPT_NAME" "$VERSION"
+            exit 0
+            ;;
+        --)
+            shift
+            break
+            ;;
+        -*)
+            printf '%s: unknown option: %s\n' "$SCRIPT_NAME" "$1" >&2
+            printf "Try '%s --help' for more information.\n" "$SCRIPT_NAME" >&2
+            exit 2
+            ;;
+        *)
+            break
+            ;;
+    esac
+done
+
+# Don't accept a password as an argument. The value is deliberately not echoed.
+if (( $# > 0 )); then
+    printf '%s: unexpected argument. Do not pass the password on the command line.\n' "$SCRIPT_NAME" >&2
+    printf "Try '%s --help' for more information.\n" "$SCRIPT_NAME" >&2
+    exit 2
+fi
+
+
+# --- 1. Verify Kali Linux -----------------------------------------
+
 if [[ ! -r /etc/os-release ]]; then
     echo "Cannot verify the operating system: /etc/os-release is missing." >&2
     exit 1
 fi
 
 # shellcheck disable=SC1091
-. /etc/os-release
+os_id="$(. /etc/os-release && printf '%s' "${ID:-}")"
+# shellcheck disable=SC1091
+os_name="$(. /etc/os-release && printf '%s' "${PRETTY_NAME:-unknown}")"
 
-if [[ "${ID:-}" != "kali" ]]; then
-    echo "This script must be run on Kali Linux (detected: ${PRETTY_NAME:-unknown})." >&2
+if [[ "$os_id" != "kali" ]]; then
+    echo "This script must be run on Kali Linux (detected: $os_name)." >&2
     exit 1
 fi
 
 # --- 2. Verify rockyou.txt is present and readable ------------------------
+
 if [[ ! -f "$WORDLIST" ]]; then
     if [[ -f "${WORDLIST}.gz" ]]; then
         echo "rockyou.txt is still compressed. Decompress it first:" >&2
@@ -42,6 +97,7 @@ if [[ ! -r "$WORDLIST" ]]; then
 fi
 
 # --- 3. Read the password without echoing it ------------------------------
+
 printf 'Enter the password to check: '
 if ! IFS= read -r -s password; then
     printf '\nNo password entered.\n' >&2
@@ -50,6 +106,7 @@ fi
 printf '\n'
 
 # --- 4. Search rockyou.txt ------------------------------------------------
+
 # -F: fixed string, -x: whole line, -q: quiet, -f: read the pattern from the
 # process substitution so the password does not appear in grep's arguments.
 grep_status=0
@@ -65,6 +122,7 @@ case "$grep_status" in
 esac
 
 # --- 5. Evaluate length and character variety -----------------------------
+
 length=${#password}
 has_lower=0
 has_upper=0
@@ -92,6 +150,7 @@ fi
 unset password
 
 # --- 6. Decide the result and write the report ----------------------------
+
 if (( in_wordlist )); then
     verdict="FOUND IN ROCKYOU.TXT - CHANGE PASSWORD"
     summary="Your password appears in rockyou.txt. You should change your password."
