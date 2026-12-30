@@ -132,18 +132,18 @@ if [[ "$password" =~ [[:lower:]] ]]; then has_lower=1; fi
 if [[ "$password" =~ [[:upper:]] ]]; then has_upper=1; fi
 if [[ "$password" =~ [[:digit:]] ]]; then has_digit=1; fi
 
-weak_reasons=()
+is_weak=0
 if (( length < 14 )); then
-    weak_reasons+=("It should be at least 14 characters (current length: $length).")
+    is_weak=1
 fi
 if (( has_lower == 0 )); then
-    weak_reasons+=("It does not contain a lowercase letter.")
+    is_weak=1
 fi
 if (( has_upper == 0 )); then
-    weak_reasons+=("It does not contain an uppercase letter.")
+    is_weak=1
 fi
 if (( has_digit == 0 )); then
-    weak_reasons+=("It does not contain a number.")
+    is_weak=1
 fi
 
 # The password is no longer needed after this point.
@@ -154,7 +154,7 @@ unset password
 if (( in_wordlist )); then
     verdict="FOUND IN ROCKYOU.TXT - CHANGE PASSWORD"
     summary="Your password appears in rockyou.txt. You should change your password."
-elif (( ${#weak_reasons[@]} > 0 )); then
+elif (( is_weak )); then
     verdict="WEAK PASSWORD - CHANGE PASSWORD"
     summary="Your password was not found in rockyou.txt, but it is considered weak. You should still change your password."
 else
@@ -174,9 +174,9 @@ report_file="$(mktemp --suffix=.txt "password-report-${stamp}-XXXXXX")"
     printf 'Result: %s\n\n' "$verdict"
     printf '%s\n' "$summary"
 
-    if (( in_wordlist == 0 && ${#weak_reasons[@]} > 0 )); then
-        printf '\nReasons:\n'
-        printf '  - %s\n' "${weak_reasons[@]}"
+    if (( in_wordlist == 0 && is_weak )); then
+	printf '\nUse at least 14 characters, including lowercase letters, '
+        printf 'uppercase letters and numbers.\n'
     fi
 
     printf '\nNo password or password fragment was saved in this report.\n'
