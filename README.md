@@ -97,3 +97,10 @@ Check the file's read permissions.
 
 **The script checks only one password**  
 That is expected behavior for the original version. Start it again for another check.
+
+
+### Example of report after inputting a strong password
+<img width="246" height="142" alt="Skärmbild 2026-12-30 100359" src="https://github.com/user-attachments/assets/26af4cd4-23e2-4dbe-899a-dd4adbcd8038" />
+
+## Flowchart for the project
+<img width="508" height="372" alt="Skärmbild 2026-12-22 161837" src="https://github.com/user-attachments/assets/3ec36f1e-78c1-4c44-b000-edaaea2dd7bc" />
